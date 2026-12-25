@@ -1,12 +1,12 @@
 # Málaga pro dva
 
-Statický webový průvodce pěti dny v Málaze pro dva: program Po–Pá, mapy tras, podniky s hodnocením a ceny. Čisté HTML/CSS/JS bez build kroku, obrázky jako optimalizované WebP v responzivních velikostech. Funguje i bez JavaScriptu (záložky map jsou čistě CSS), JS přidává interaktivní mapy jednotlivých dnů s klikacími body a seznamem míst, zvýraznění aktivní sekce, animace při scrollu a lightbox na fotky. Bez JS zůstává seznam zastávek u každé mapy.
+Statický webový průvodce pěti dny v Málaze pro dva: program Po–Pá, mapy tras, podniky s hodnocením a ceny. Čisté HTML/CSS/JS bez build kroku, obrázky jako optimalizované WebP v responzivních velikostech. Obsah je čitelný i bez JavaScriptu; JS přidává přehledovou mapu celé cesty, interaktivní mapy jednotlivých dnů s klikacími body a seznamem míst, menu kapitol, ukazatel aktuální kapitoly a lightbox na fotky. Bez JS zůstává seznam zastávek u každé mapy.
 
 ## Struktura
 
 - `index.html` – celá stránka
-- `assets/css/style.css` – styly (švýcarský minimalismus: bílá, černá, ultramarínová)
-- `assets/js/main.js` – interaktivní mapy, aktivní navigace, animace, lightbox (progressive enhancement)
+- `assets/css/style.css` – styly (editorial vzhled: krémové pozadí, tmavě zelený inkoust, rezavý akcent, serifová typografie)
+- `assets/js/main.js` – přehledová i denní interaktivní mapy, menu kapitol, lightbox (progressive enhancement)
 - `assets/leaflet/` – lokálně přibalená knihovna Leaflet (BSD licence) pro interaktivní mapy; mapové dlaždice se načítají z OpenStreetMap, bez klíče.
 - `assets/img/` – fotky a mapy (WebP, více velikostí pro `srcset`, lazy loading)
 - `assets/favicon.svg`, `.nojekyll`
