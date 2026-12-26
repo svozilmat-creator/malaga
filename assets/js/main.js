@@ -72,6 +72,9 @@
     img.src = a.getAttribute('href');
     img.alt = a.getAttribute('data-caption') || '';
     caption.textContent = a.getAttribute('data-caption') || '';
+    if (img.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      img.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
     dialog.setAttribute('aria-label', 'Zvětšený obrázek ' + (current + 1) + ' z ' + items.length
       + (caption.textContent ? ': ' + caption.textContent : ''));
     // Preload neighbours
@@ -560,7 +563,8 @@
         return;
       }
       var s = stops[i];
-      detail.innerHTML = '<h4>' + (i + 1) + '. ' + esc(s[0]) + '</h4><p class="meta">' + esc(s[3]) + ' · místo ' + (i + 1) + ' z ' + stops.length + '</p><p>' + esc(s[4]) + '</p>'
+      var navFocus = detail.contains(document.activeElement) ? document.activeElement.getAttribute('data-nav') : null;
+      detail.innerHTML = '<h3>' + (i + 1) + '. ' + esc(s[0]) + '</h3><p class="meta">' + esc(s[3]) + ' · místo ' + (i + 1) + ' z ' + stops.length + '</p><p>' + esc(s[4]) + '</p>'
         + '<div class="place-nav"><button type="button" data-nav="-1"' + (i === 0 ? ' disabled' : '')
         + (i > 0 ? ' aria-label="Předchozí místo: ' + esc(stops[i - 1][0]) + '"' : '') + '>← Předchozí</button>'
         + '<button type="button" data-nav="1"' + (i === stops.length - 1 ? ' disabled' : '')
@@ -568,6 +572,12 @@
       detail.querySelectorAll('[data-nav]').forEach(function (b) {
         b.addEventListener('click', function () { select(i + parseInt(b.getAttribute('data-nav'), 10), false); });
       });
+      if (navFocus) {
+        var nextBtn = detail.querySelector('[data-nav="' + navFocus + '"]:not([disabled])')
+          || detail.querySelector('[data-nav]:not([disabled])');
+        if (nextBtn) nextBtn.focus();
+      }
+      detail.setAttribute('aria-live', 'polite');
       if (!fromMap && map) map.setView([s[1], s[2]], Math.max(map.getZoom(), 15), { animate: !reduced });
     }
     buttons.forEach(function (b, i) { b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', function () { select(i, false); }); });
@@ -664,7 +674,7 @@
               b.classList.toggle('is-on', b === btn);
               b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
             });
-            omap.flyToBounds(views[btn.getAttribute('data-overview-view')], { padding: [30, 30], duration: reduced ? 0 : 0.9 });
+            omap.flyToBounds(views[btn.getAttribute('data-overview-view')], { padding: [30, 30], duration: reduced ? 0 : 0.65 });
           });
         });
       } catch (e) {
