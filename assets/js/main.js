@@ -26,14 +26,17 @@
     if (!overlay) return;
     lastFocus2 = document.activeElement;
     overlay.hidden = false;
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
     if (closeBtn) closeBtn.focus();
   }
   function closeOverlay() {
     if (!overlay) return;
     overlay.hidden = true;
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
-    if (lastFocus2) lastFocus2.focus();
+    if (lastFocus2 && lastFocus2 !== document.body) lastFocus2.focus();
+    else if (openBtn) openBtn.focus();
   }
   if (openBtn) openBtn.addEventListener('click', openOverlay);
   if (closeBtn) closeBtn.addEventListener('click', closeOverlay);
@@ -42,7 +45,15 @@
       a.addEventListener('click', closeOverlay);
     });
     document.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape' && !overlay.hidden) closeOverlay();
+      if (overlay.hidden) return;
+      if (ev.key === 'Escape') { closeOverlay(); return; }
+      if (ev.key !== 'Tab') return;
+      var focusable = Array.prototype.slice.call(
+        overlay.querySelectorAll('a[href],button:not([disabled])'));
+      if (!focusable.length) return;
+      var first = focusable[0], last = focusable[focusable.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
     });
   }
 
@@ -61,6 +72,8 @@
     img.src = a.getAttribute('href');
     img.alt = a.getAttribute('data-caption') || '';
     caption.textContent = a.getAttribute('data-caption') || '';
+    dialog.setAttribute('aria-label', 'Zvětšený obrázek ' + (current + 1) + ' z ' + items.length
+      + (caption.textContent ? ': ' + caption.textContent : ''));
     // Preload neighbours
     [current + 1, current - 1].forEach(function (n) {
       var pre = new Image();
@@ -83,6 +96,8 @@
   dialog.addEventListener('keydown', function (ev) {
     if (ev.key === 'ArrowLeft') show(current - 1);
     if (ev.key === 'ArrowRight') show(current + 1);
+    if (ev.key === 'Home') show(0);
+    if (ev.key === 'End') show(items.length - 1);
   });
   dialog.addEventListener('close', function () {
     img.removeAttribute('src');
@@ -546,18 +561,20 @@
       }
       var s = stops[i];
       detail.innerHTML = '<h4>' + (i + 1) + '. ' + esc(s[0]) + '</h4><p class="meta">' + esc(s[3]) + ' · místo ' + (i + 1) + ' z ' + stops.length + '</p><p>' + esc(s[4]) + '</p>'
-        + '<div class="place-nav"><button type="button" data-nav="-1"' + (i === 0 ? ' disabled' : '') + '>← Předchozí</button>'
-        + '<button type="button" data-nav="1"' + (i === stops.length - 1 ? ' disabled' : '') + '>Další místo →</button></div>';
+        + '<div class="place-nav"><button type="button" data-nav="-1"' + (i === 0 ? ' disabled' : '')
+        + (i > 0 ? ' aria-label="Předchozí místo: ' + esc(stops[i - 1][0]) + '"' : '') + '>← Předchozí</button>'
+        + '<button type="button" data-nav="1"' + (i === stops.length - 1 ? ' disabled' : '')
+        + (i < stops.length - 1 ? ' aria-label="Další místo: ' + esc(stops[i + 1][0]) + '"' : '') + '>Další místo →</button></div>';
       detail.querySelectorAll('[data-nav]').forEach(function (b) {
         b.addEventListener('click', function () { select(i + parseInt(b.getAttribute('data-nav'), 10), false); });
       });
       if (!fromMap && map) map.setView([s[1], s[2]], Math.max(map.getZoom(), 15), { animate: !reduced });
     }
-    buttons.forEach(function (b, i) { b.addEventListener('click', function () { select(i, false); }); });
+    buttons.forEach(function (b, i) { b.setAttribute('aria-pressed', 'false'); b.addEventListener('click', function () { select(i, false); }); });
 
     function fail() {
       wrap.classList.add('failed');
-      canvas.innerHTML = '<p class="imap-fail">Mapa se nenačetla. Místa dne jsou v seznamu vedle mapy.</p>';
+      canvas.innerHTML = '<p class="imap-fail" role="status">Mapa se nenačetla. Místa dne jsou v seznamu vedle mapy.</p>';
     }
     function mount() {
       if (mounted) return; mounted = true;
@@ -604,8 +621,8 @@
   var overviewEl = document.getElementById('map-overview');
   if (overviewEl && window.L) {
     var DAY_META = [
-      ['mon', '#a85b32', 'Pondělí · Přílet', '#den-pondeli'],
-      ['tue', '#6f7d3a', 'Úterý · Caminito del Rey', '#den-utery'],
+      ['mon', '#9c512c', 'Pondělí · Přílet', '#den-pondeli'],
+      ['tue', '#5f6d2f', 'Úterý · Caminito del Rey', '#den-utery'],
       ['wed', '#2e6f6a', 'Středa · Zahrada a moře', '#den-streda'],
       ['thu', '#7d4a5e', 'Čtvrtek · Nákup, běh a bílá vesnička', '#den-ctvrtek'],
       ['fri', '#44586e', 'Pátek · Domů', '#den-patek']
@@ -651,7 +668,7 @@
           });
         });
       } catch (e) {
-        overviewEl.innerHTML = '<p class="imap-fail">Mapa se nenačetla. Kapitoly dnů jsou v seznamu pod mapou.</p>';
+        overviewEl.innerHTML = '<p class="imap-fail" role="status">Mapa se nenačetla. Kapitoly dnů jsou v seznamu pod mapou.</p>';
       }
     };
     if ('IntersectionObserver' in window) {
