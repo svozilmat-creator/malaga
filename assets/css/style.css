@@ -474,3 +474,29 @@ main{display:block}
   .chapter::before{display:none}
   body{font-size:12pt}
 }
+
+/* ---------- trip guides for a friend: uniform step-by-step ---------- */
+.trip-picker{margin:2.2rem 0 1rem;border-top:2px solid var(--ink)}
+.trip-picker-row{display:grid;grid-template-columns:11rem 1fr 1.4fr;gap:1.2rem;padding:.85rem 0;border-bottom:1px solid var(--line);align-items:baseline}
+.trip-picker-head{font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.trip-picker-row a{font-weight:700;text-decoration:none}
+.trip-picker-row a:hover{text-decoration:underline}
+.trip{padding:2.6rem 0 2.2rem;border-top:1px solid var(--line-strong)}
+.trip-head h3{margin:.2rem 0 .6rem;font-size:clamp(1.7rem,3.4vw,2.4rem);line-height:1.12;font-weight:400}
+.trip-kicker{font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:0}
+.trip-why{margin:0;max-width:44rem;color:var(--ink-soft);font-size:1.08rem}
+.trip-meta{list-style:none;display:flex;flex-wrap:wrap;gap:.5rem;margin:1.3rem 0;padding:0}
+.trip-meta li{font-family:var(--sans);font-size:.82rem;border:1px solid var(--line-strong);border-radius:999px;padding:.42rem .85rem;background:var(--paper-2)}
+.trip-meta b{text-transform:uppercase;letter-spacing:.08em;font-size:.68rem;color:var(--muted);margin-right:.35rem}
+.trip-steps{counter-reset:step;list-style:none;margin:0;padding:0;max-width:46rem}
+.trip-steps li{counter-increment:step;position:relative;padding:.55rem 0 .55rem 3.4rem;border-bottom:1px solid var(--line)}
+.trip-steps li:last-child{border-bottom:none}
+.trip-steps li::before{content:counter(step);position:absolute;left:0;top:.55rem;width:2.1rem;height:2.1rem;border-radius:50%;border:1.5px solid var(--accent);color:var(--accent);font-family:var(--sans);font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;background:var(--paper)}
+.trip-warn{max-width:46rem;margin:1.2rem 0 0;padding:1rem 1.2rem;background:var(--paper-2);border-left:4px solid var(--accent)}
+.trip-link{font-family:var(--sans);font-size:.85rem;margin:1rem 0 0}
+@media (max-width:700px){
+  .trip-picker-row{grid-template-columns:1fr;gap:.15rem;padding:.8rem 0}
+  .trip-picker-head{display:none}
+  .trip-picker-row span:first-child{font-family:var(--sans);font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .trip-steps li{padding-left:2.9rem}
+}
