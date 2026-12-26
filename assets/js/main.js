@@ -2,24 +2,48 @@
 (function () {
   'use strict';
 
-  // Active section in sticky nav
-  var links = Array.prototype.slice.call(document.querySelectorAll('.contents a[href^="#"]'));
-  var sections = links
-    .map(function (a) { return document.querySelector(a.getAttribute('href')); })
-    .filter(Boolean);
-  if ('IntersectionObserver' in window && sections.length) {
-    var byId = {};
-    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
-    var obs = new IntersectionObserver(function (entries) {
+  // Top bar: solid after hero, current chapter label, chapters overlay
+  var topbar = document.getElementById('topbar');
+  var chapterLabel = document.getElementById('current-chapter');
+  var overlay = document.getElementById('chapters-overlay');
+  var openBtn = document.getElementById('chapters-open');
+  var closeBtn = document.getElementById('chapters-close');
+  var lastFocus2 = null;
+  function onTopbarScroll() {
+    if (topbar) topbar.classList.toggle('scrolled', window.scrollY > 40);
+  }
+  addEventListener('scroll', onTopbarScroll, { passive: true }); onTopbarScroll();
+  var chapterEls = Array.prototype.slice.call(document.querySelectorAll('[data-chapter]'));
+  if ('IntersectionObserver' in window && chapterLabel && chapterEls.length) {
+    var co = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
-        if (e.isIntersecting) {
-          links.forEach(function (a) { a.classList.remove('active'); a.removeAttribute('aria-current'); });
-          var a = byId[e.target.id];
-          if (a) { a.classList.add('active'); a.setAttribute('aria-current', 'true'); }
-        }
+        if (e.isIntersecting) chapterLabel.textContent = e.target.getAttribute('data-chapter');
       });
-    }, { rootMargin: '-30% 0px -60% 0px' });
-    sections.forEach(function (s) { obs.observe(s); });
+    }, { rootMargin: '-25% 0px -65% 0px' });
+    chapterEls.forEach(function (el) { co.observe(el); });
+  }
+  function openOverlay() {
+    if (!overlay) return;
+    lastFocus2 = document.activeElement;
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeOverlay() {
+    if (!overlay) return;
+    overlay.hidden = true;
+    document.body.style.overflow = '';
+    if (lastFocus2) lastFocus2.focus();
+  }
+  if (openBtn) openBtn.addEventListener('click', openOverlay);
+  if (closeBtn) closeBtn.addEventListener('click', closeOverlay);
+  if (overlay) {
+    overlay.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      a.addEventListener('click', closeOverlay);
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && !overlay.hidden) closeOverlay();
+    });
   }
 
   // Lightbox for photos and maps
@@ -84,7 +108,7 @@
 
   // Scroll progress + hero parallax
   var bar = document.querySelector('.progress');
-  var hero = document.querySelector('.cover > img');
+  var hero = document.querySelector('.hero > img');
   var ticking = false;
   function onScroll() {
     if (ticking) return; ticking = true;
@@ -92,12 +116,14 @@
       ticking = false;
       var max = document.documentElement.scrollHeight - innerHeight;
       if (bar) bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + '%';
-      if (hero && !reduced && scrollY < innerHeight) hero.style.transform = 'translateY(' + scrollY * 0.12 + 'px)';
+      if (hero && !reduced && scrollY < innerHeight) hero.style.transform = 'translateY(' + scrollY * 0.08 + 'px) scale(1.06)';
     });
   }
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
   // Reveal on scroll
+  document.querySelectorAll('.scene,.photo,.food-item,.fact,.chapter-list li,.section-head,.chapter-head,.data-strip>div,.cost-summary,.qa')
+    .forEach(function (el) { el.classList.add('reveal'); });
   var revealEls = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && !reduced) {
     var ro = new IntersectionObserver(function (es) {
@@ -519,7 +545,12 @@
         return;
       }
       var s = stops[i];
-      detail.innerHTML = '<h4>' + (i + 1) + '. ' + esc(s[0]) + '</h4><p class="meta">' + esc(s[3]) + '</p><p>' + esc(s[4]) + '</p>';
+      detail.innerHTML = '<h4>' + (i + 1) + '. ' + esc(s[0]) + '</h4><p class="meta">' + esc(s[3]) + ' · místo ' + (i + 1) + ' z ' + stops.length + '</p><p>' + esc(s[4]) + '</p>'
+        + '<div class="place-nav"><button type="button" data-nav="-1"' + (i === 0 ? ' disabled' : '') + '>← Předchozí</button>'
+        + '<button type="button" data-nav="1"' + (i === stops.length - 1 ? ' disabled' : '') + '>Další místo →</button></div>';
+      detail.querySelectorAll('[data-nav]').forEach(function (b) {
+        b.addEventListener('click', function () { select(i + parseInt(b.getAttribute('data-nav'), 10), false); });
+      });
       if (!fromMap && map) map.setView([s[1], s[2]], Math.max(map.getZoom(), 15), { animate: !reduced });
     }
     buttons.forEach(function (b, i) { b.addEventListener('click', function () { select(i, false); }); });
@@ -556,6 +587,7 @@
           return m;
         });
         map.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36] });
+        select(0, true);
         setTimeout(function () { map.invalidateSize(); map.fitBounds(L.latLngBounds(latlngs), { padding: [36, 36] }); }, 60);
       } catch (e) { fail(); }
     }
@@ -567,4 +599,66 @@
       mo.observe(canvas);
     } else { mount(); }
   });
+
+  // Overview map: all five days, coloured by day, click leads to the chapter
+  var overviewEl = document.getElementById('map-overview');
+  if (overviewEl && window.L) {
+    var DAY_META = [
+      ['mon', '#a85b32', 'Pondělí · Přílet', '#den-pondeli'],
+      ['tue', '#6f7d3a', 'Úterý · Caminito del Rey', '#den-utery'],
+      ['wed', '#2e6f6a', 'Středa · Zahrada a moře', '#den-streda'],
+      ['thu', '#7d4a5e', 'Čtvrtek · Nákup, běh a bílá vesnička', '#den-ctvrtek'],
+      ['fri', '#44586e', 'Pátek · Domů', '#den-patek']
+    ];
+    var mountOverview = function () {
+      try {
+        var omap = L.map(overviewEl, { scrollWheelZoom: false, attributionControl: true });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(omap);
+        var all = [];
+        DAY_META.forEach(function (meta) {
+          var stops = DAYS[meta[0]] || [];
+          var latlngs = stops.map(function (st) { return [st[1], st[2]]; });
+          all = all.concat(latlngs);
+          L.polyline(latlngs, { color: '#ffffff', weight: 7, opacity: 0.9, lineCap: 'round' }).addTo(omap);
+          L.polyline(latlngs, { color: meta[1], weight: 3.5, opacity: 0.95, lineCap: 'round' })
+            .addTo(omap).bindTooltip(meta[2], { sticky: true });
+          stops.forEach(function (st) {
+            var m = L.marker([st[1], st[2]], {
+              icon: L.divIcon({ className: 'pin-wrap', html: '<div class="overview-pin" style="background:' + meta[1] + '"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+              title: meta[2] + ': ' + st[0], keyboard: true
+            }).addTo(omap);
+            m.bindTooltip('<strong>' + esc(meta[2]) + '</strong><br>' + esc(st[0]));
+            m.on('click', function () {
+              var target = document.querySelector(meta[3]);
+              if (target) target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+              history.replaceState(null, '', meta[3]);
+            });
+          });
+        });
+        var views = { coast: L.latLngBounds(window.innerWidth < 640 ? [[36.565, -4.605], [36.768, -4.375]] : [[36.555, -4.625], [36.775, -4.355]]), all: L.latLngBounds(all) };
+        omap.fitBounds(views.coast, { padding: [30, 30] });
+        setTimeout(function () { omap.invalidateSize(); omap.fitBounds(views.coast, { padding: [30, 30] }); }, 60);
+        document.querySelectorAll('[data-overview-view]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            document.querySelectorAll('[data-overview-view]').forEach(function (b) {
+              b.classList.toggle('is-on', b === btn);
+              b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+            });
+            omap.flyToBounds(views[btn.getAttribute('data-overview-view')], { padding: [30, 30], duration: reduced ? 0 : 0.9 });
+          });
+        });
+      } catch (e) {
+        overviewEl.innerHTML = '<p class="imap-fail">Mapa se nenačetla. Kapitoly dnů jsou v seznamu pod mapou.</p>';
+      }
+    };
+    if ('IntersectionObserver' in window) {
+      var oo = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { mountOverview(); oo.disconnect(); } });
+      }, { rootMargin: '200px' });
+      oo.observe(overviewEl);
+    } else { mountOverview(); }
+  }
 })();
